@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Réception{% endblock %}
+{% block page_title %}Réception du {{ reception.reception_date|date:"d/m/Y" }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{% url 'purchases:order_detail' reception.order.pk %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Commande {{ reception.order.order_number }}</a>
+</div>
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5">Commande</dt><dd class="col-7">{{ reception.order.order_number }}</dd>
+                    <dt class="col-5">Fournisseur</dt><dd class="col-7">{{ reception.order.supplier.name }}</dd>
+                    <dt class="col-5">Magasin</dt><dd class="col-7">{{ reception.order.warehouse.name }}</dd>
+                    <dt class="col-5">Date</dt><dd class="col-7">{{ reception.reception_date|date:"d/m/Y" }}</dd>
+                    <dt class="col-5">Par</dt><dd class="col-7">{% if reception.received_by %}{{ reception.received_by.get_full_name|default:reception.received_by.username }}{% else %}—{% endif %}</dd>
+                </dl>
+                {% if reception.notes %}<hr><div class="small text-muted">{{ reception.notes }}</div>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-list-ul me-2"></i>Produits reçus</div>
+            <table class="table align-middle mb-0">
+                <thead class="table-light"><tr><th>Produit</th><th class="text-end">Quantité reçue</th></tr></thead>
+                <tbody>
+                    {% for l in reception.lines.all %}
+                    <tr><td>{{ l.order_line.product.name }}</td><td class="text-end fw-semibold">{{ l.quantity_received }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

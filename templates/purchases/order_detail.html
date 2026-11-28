@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}Commande {{ order.order_number }}{% endblock %}
+{% block page_title %}Commande {{ order.order_number }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <a href="{% url 'purchases:order_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Commandes</a>
+    <div class="d-flex flex-wrap gap-2">
+        {% if order.status == 'draft' or order.status == 'pending' %}
+        <a href="{% url 'purchases:order_edit' order.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Modifier</a>
+        {% endif %}
+        {% if order.status == 'draft' %}
+        <form method="post" action="{% url 'purchases:order_validate' order.pk %}" data-confirm="Valider cette commande ? Elle ne pourra plus être modifiée.">
+            {% csrf_token %}
+            <button class="btn btn-success" {% if not lines %}disabled title="Ajoutez au moins un produit"{% endif %}><i class="bi bi-check2-circle me-1"></i>Valider</button>
+        </form>
+        {% endif %}
+        {% if order.status == 'validated' or order.status == 'partial' %}
+        <a href="{% url 'purchases:reception_create' order.pk %}" class="btn btn-primary"><i class="bi bi-box-arrow-in-down me-1"></i>Réceptionner</a>
+        {% endif %}
+        {% if order.status != 'received' and order.status != 'cancelled' %}
+        <form method="post" action="{% url 'purchases:order_cancel' order.pk %}" data-confirm="Annuler cette commande ?">
+            {% csrf_token %}
+            <button class="btn btn-outline-danger"><i class="bi bi-x-circle me-1"></i>Annuler</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-info-circle me-2"></i>Informations</div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5">Statut</dt><dd class="col-7"><span class="badge-status badge-{{ order.status }}">{{ order.get_status_display }}</span></dd>
+                    <dt class="col-5">Fournisseur</dt><dd class="col-7"><a href="{% url 'suppliers:supplier_detail' order.supplier.pk %}">{{ order.supplier.name }}</a></dd>
+                    <dt class="col-5">Magasin</dt><dd class="col-7">{{ order.warehouse.name }}</dd>
+                    <dt class="col-5">Date</dt><dd class="col-7">{{ order.order_date|date:"d/m/Y" }}</dd>
+                    <dt class="col-5">Livraison prévue</dt><dd class="col-7">{{ order.expected_date|date:"d/m/Y"|default:"—" }}</dd>
+                    <dt class="col-5">Créée par</dt><dd class="col-7">{% if order.created_by %}{{ order.created_by.get_full_name|default:order.created_by.username }}{% else %}—{% endif %}</dd>
+                    <dt class="col-5">Montant total</dt><dd class="col-7 fw-bold">{{ order.total_amount|fcfa }}</dd>
+                </dl>
+                {% if order.notes %}<hr><div class="small text-muted">{{ order.notes|linebreaksbr }}</div>{% endif %}
+            </div>
+        </div>
+
+        {% if order.receptions.exists %}
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-box-arrow-in-down me-2"></i>Réceptions</div>
+            <ul class="list-group list-group-flush">
+                {% for r in order.receptions.all %}
+                <li class="list-group-item small"><a href="{% url 'purchases:reception_detail' r.pk %}">Réception du {{ r.reception_date|date:"d/m/Y" }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-list-ul me-2"></i>Produits commandés</div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Produit</th><th class="text-end">Commandé</th><th class="text-end">Reçu</th><th class="text-end">Restant</th><th class="text-end">P.U.</th><th class="text-end">Total</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for l in lines %}
+                        <tr>
+                            <td>{{ l.product.name }}<div class="small text-muted">{{ l.product.reference }}</div></td>
+                            <td class="text-end">{{ l.quantity_ordered }}</td>
+                            <td class="text-end text-success">{{ l.quantity_received }}</td>
+                            <td class="text-end {% if l.quantity_remaining %}text-warning{% endif %}">{{ l.quantity_remaining }}</td>
+                            <td class="text-end">{{ l.unit_price|fcfa }}</td>
+                            <td class="text-end fw-semibold">{{ l.line_total|fcfa }}</td>
+                            <td class="text-end">
+                                {% if order.status == 'draft' or order.status == 'pending' %}
+                                <form method="post" action="{% url 'purchases:order_line_delete' l.pk %}" data-confirm="Retirer ce produit ?">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">Aucun produit dans cette commande</td></tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if lines %}
+                    <tfoot><tr><th colspan="5" class="text-end">Total</th><th class="text-end">{{ order.total_amount|fcfa }}</th><th></th></tr></tfoot>
+                    {% endif %}
+                </table>
+            </div>
+
+            {% if order.status == 'draft' or order.status == 'pending' %}
+            <div class="card-footer bg-light">
+                <form method="post" class="row g-2 align-items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="add_line" value="1">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Produit</label>
+                        <select name="product" id="productSelect" class="form-select" required>
+                            <option value="">— Choisir —</option>
+                            {% for p in products %}
+                            <option value="{{ p.pk }}" data-price="{{ p.purchase_price|stringformat:'s' }}">{{ p }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Quantité</label>
+                        <input type="number" name="quantity" min="1" value="1" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Prix unitaire</label>
+                        <input type="number" name="unit_price" id="priceInput" step="1" min="0" value="0" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Ajouter</button>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const sel = document.getElementById('productSelect');
+if (sel) {
+    sel.addEventListener('change', function () {
+        const opt = sel.options[sel.selectedIndex];
+        if (opt.dataset.price) document.getElementById('priceInput').value = opt.dataset.price;
+    });
+}
+</script>
+{% endblock %}

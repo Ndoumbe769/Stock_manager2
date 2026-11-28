@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Rapports{% endblock %}
+{% block page_title %}Rapports{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <i class="bi bi-clipboard-data fs-2 text-primary"></i>
+                <h5 class="mt-2">État des stocks</h5>
+                <p class="text-muted small">Quantités disponibles par produit et par magasin, avec statut d'alerte.</p>
+            </div>
+            <div class="card-footer bg-white border-0 d-flex gap-2">
+                <a href="{% url 'reports:stock' %}" class="btn btn-sm btn-primary flex-fill">Consulter</a>
+                <a href="{% url 'reports:export_stock_excel' %}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <i class="bi bi-arrow-left-right fs-2 text-success"></i>
+                <h5 class="mt-2">Mouvements de stock</h5>
+                <p class="text-muted small">Historique des entrées, sorties et transferts sur une période.</p>
+            </div>
+            <div class="card-footer bg-white border-0 d-flex gap-2">
+                <a href="{% url 'reports:movements' %}" class="btn btn-sm btn-primary flex-fill">Consulter</a>
+                <a href="{% url 'reports:export_movements_excel' %}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <i class="bi bi-cart3 fs-2 text-warning"></i>
+                <h5 class="mt-2">Commandes d'achat</h5>
+                <p class="text-muted small">Suivi des commandes fournisseurs et de leurs montants.</p>
+            </div>
+            <div class="card-footer bg-white border-0">
+                <a href="{% url 'reports:orders' %}" class="btn btn-sm btn-primary w-100">Consulter</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

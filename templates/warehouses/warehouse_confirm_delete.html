@@ -1,0 +1,4 @@
+{% extends 'partials/confirm_delete.html' %}
+{% block question %}Désactiver ce magasin ?{% endblock %}
+{% block confirm_label %}Désactiver{% endblock %}
+{% block cancel_url %}{% url 'warehouses:warehouse_list' %}{% endblock %}

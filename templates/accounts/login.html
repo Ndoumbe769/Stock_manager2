@@ -1,0 +1,71 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion | StockManager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{% static 'css/main.css' %}?v=2" rel="stylesheet">
+</head>
+<body class="auth-page">
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+<div class="blob b3"></div>
+
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <div class="brand-logo"><i class="bi bi-boxes"></i></div>
+            <h2>StockManager</h2>
+            <p class="text-muted mb-0">Gestion des stocks et approvisionnements</p>
+        </div>
+
+        {% for message in messages %}
+        <div class="alert alert-danger py-2 small d-flex align-items-center gap-2"><i class="bi bi-x-circle-fill"></i>{{ message }}</div>
+        {% endfor %}
+
+        <form method="post" action="{% url 'accounts:login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" id="loginForm">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Identifiant</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input type="text" name="username" class="form-control" placeholder="Votre identifiant" required autofocus>
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Mot de passe</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <input type="password" name="password" id="pwd" class="form-control" placeholder="Votre mot de passe" required>
+                    <button type="button" class="input-group-text" id="togglePwd" aria-label="Afficher le mot de passe"><i class="bi bi-eye"></i></button>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" id="loginBtn">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Se connecter
+            </button>
+        </form>
+
+        <div class="mt-4 text-center text-muted small">
+            <i class="bi bi-shield-lock me-1"></i>Accès sécurisé et réservé aux utilisateurs autorisés
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('togglePwd').addEventListener('click', function () {
+    const pwd = document.getElementById('pwd');
+    const show = pwd.type === 'password';
+    pwd.type = show ? 'text' : 'password';
+    this.querySelector('i').className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+});
+document.getElementById('loginForm').addEventListener('submit', function () {
+    const btn = document.getElementById('loginBtn');
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Connexion…';
+    setTimeout(() => { btn.disabled = true; }, 0);
+});
+</script>
+</body>
+</html>

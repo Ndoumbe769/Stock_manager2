@@ -1,0 +1,317 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<!-- Bannière d'accueil -->
+<div class="welcome-banner mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+        <h4 class="mb-1">Bonjour {{ user.first_name|default:user.username }}</h4>
+        <p>{{ user.company.name }} · <span id="todayLabel"></span></p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'inventory:stock_out_create' %}" class="btn btn-glass btn-sm"><i class="bi bi-box-arrow-up me-1"></i>Sortie</a>
+        <a href="{% url 'inventory:transfer_create' %}" class="btn btn-glass btn-sm"><i class="bi bi-shuffle me-1"></i>Transfert</a>
+        {% if user.is_admin or user.is_responsable %}
+        <a href="{% url 'purchases:order_create' %}" class="btn btn-light btn-sm fw-semibold text-primary"><i class="bi bi-cart-plus me-1"></i>Nouvelle commande</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- KPI -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3">
+        <a href="{% url 'products:product_list' %}" class="d-block h-100">
+            <div class="card kpi-card h-100" style="--kpi-color:#6366F1">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon indigo"><i class="bi bi-box-seam"></i></div>
+                    <div>
+                        <div class="kpi-value" data-kpi="total_products" data-countup="{{ total_products }}">0</div>
+                        <div class="kpi-label">Produits actifs</div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a href="{% url 'inventory:stock_list' %}" class="d-block h-100">
+            <div class="card kpi-card h-100" style="--kpi-color:#06B6D4">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon cyan"><i class="bi bi-stack"></i></div>
+                    <div>
+                        <div class="kpi-value" data-kpi="total_quantity" data-countup="{{ total_quantity }}">0</div>
+                        <div class="kpi-label">Unités en stock</div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a href="{% url 'inventory:stock_alerts' %}" class="d-block h-100">
+            <div class="card kpi-card h-100" style="--kpi-color:#F43F5E">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon rose"><i class="bi bi-exclamation-octagon"></i></div>
+                    <div>
+                        <div class="kpi-value" data-kpi="total_alerts" data-countup="{{ total_alerts }}">0</div>
+                        <div class="kpi-label">Alertes de stock</div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a href="{% url 'purchases:order_list' %}" class="d-block h-100">
+            <div class="card kpi-card h-100" style="--kpi-color:#8B5CF6">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon violet"><i class="bi bi-cart-check"></i></div>
+                    <div>
+                        <div class="kpi-value" data-kpi="pending_orders" data-countup="{{ pending_orders }}">0</div>
+                        <div class="kpi-label">Commandes en cours</div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card"><div class="mini-stat"><span class="label"><i class="bi bi-shop me-2 text-primary"></i>Magasins</span><span class="value" data-kpi="total_warehouses" data-countup="{{ total_warehouses }}">0</span></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card"><div class="mini-stat"><span class="label"><i class="bi bi-truck me-2 text-info"></i>Fournisseurs</span><span class="value" data-kpi="total_suppliers" data-countup="{{ total_suppliers }}">0</span></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card"><div class="mini-stat"><span class="label"><i class="bi bi-check2-all me-2 text-success"></i>Commandes reçues</span><span class="value" data-kpi="received_orders" data-countup="{{ received_orders }}">0</span></div></div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Graphique mouvements -->
+    <div class="col-xl-8">
+        <div class="card h-100">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-activity me-2 text-primary"></i>Entrées / Sorties — 7 derniers jours</span>
+                <span class="live-dot" id="liveIndicator" title="Actualisation automatique toutes les 30 secondes">En direct · <span id="lastUpdate">maintenant</span></span>
+            </div>
+            <div class="card-body">
+                <div style="height:290px"><canvas id="movementsChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Répartition des statuts -->
+    <div class="col-xl-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-pie-chart me-2 text-primary"></i>Santé du stock</div>
+            <div class="card-body d-flex flex-column justify-content-center">
+                <div class="position-relative mx-auto" style="height:200px;width:200px">
+                    <canvas id="statusChart"></canvas>
+                    <div class="position-absolute top-50 start-50 translate-middle text-center" style="pointer-events:none">
+                        <div class="fs-3 fw-bold" id="healthPct">—</div>
+                        <div class="small text-muted">en bonne santé</div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-around mt-3 small">
+                    <div class="text-center"><span class="badge-status badge-normal">Normal</span><div class="fw-bold mt-1" id="stNormal">0</div></div>
+                    <div class="text-center"><span class="badge-status badge-faible">Faible</span><div class="fw-bold mt-1" id="stFaible">0</div></div>
+                    <div class="text-center"><span class="badge-status badge-rupture">Rupture</span><div class="fw-bold mt-1" id="stRupture">0</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <!-- Alertes -->
+    <div class="col-xl-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bell me-2 text-danger"></i>À réapprovisionner</span>
+                <a href="{% url 'inventory:stock_alerts' %}" class="small fw-semibold">Tout voir <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="card-body p-0">
+                {% if alert_stocks %}
+                <ul class="list-group list-group-flush">
+                    {% for s in alert_stocks %}
+                    <li class="list-group-item px-3 py-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <div class="fw-semibold small">{{ s.product.name }}</div>
+                                <div class="text-muted" style="font-size:12px"><i class="bi bi-shop me-1"></i>{{ s.warehouse.name }}</div>
+                            </div>
+                            <span class="badge-status badge-{{ s.status }}">{{ s.quantity }} / {{ s.product.min_stock }}</span>
+                        </div>
+                        <div class="progress" style="height:5px">
+                            <div class="progress-bar {% if s.status == 'rupture' %}bg-danger{% else %}bg-warning{% endif %}" data-progress="{% widthratio s.quantity s.product.min_stock|default:1 100 %}" style="width:0%;transition:width 1s ease"></div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="text-center py-5"><i class="bi bi-emoji-smile fs-1 text-success d-block mb-2"></i><span class="text-muted">Tous les stocks sont au-dessus du seuil</span></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Derniers mouvements -->
+    <div class="col-xl-5">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-2 text-primary"></i>Activité récente</span>
+                <a href="{% url 'inventory:movement_list' %}" class="small fw-semibold">Tout voir <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for m in recent_movements %}
+                <li class="list-group-item d-flex align-items-center gap-3 px-3">
+                    {% if m.movement_type == 'in' or m.movement_type == 'transfer_in' %}
+                    <div class="kpi-icon green" style="width:36px;height:36px;font-size:1rem;border-radius:10px"><i class="bi bi-arrow-down-left"></i></div>
+                    {% elif m.movement_type == 'out' or m.movement_type == 'transfer_out' %}
+                    <div class="kpi-icon rose" style="width:36px;height:36px;font-size:1rem;border-radius:10px"><i class="bi bi-arrow-up-right"></i></div>
+                    {% else %}
+                    <div class="kpi-icon indigo" style="width:36px;height:36px;font-size:1rem;border-radius:10px"><i class="bi bi-sliders"></i></div>
+                    {% endif %}
+                    <div class="flex-fill" style="min-width:0">
+                        <div class="fw-semibold small text-truncate">{{ m.product.name }}</div>
+                        <div class="text-muted" style="font-size:12px">{{ m.get_movement_type_display }} · {{ m.warehouse.name }}</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold small">{% if m.movement_type == 'out' or m.movement_type == 'transfer_out' %}−{% else %}+{% endif %}{{ m.quantity }}</div>
+                        <div class="text-muted" style="font-size:11px">{{ m.date|timesince }}</div>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-center text-muted py-5">Aucun mouvement</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Dernières commandes -->
+    <div class="col-xl-3">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-receipt me-2 text-primary"></i>Commandes</span>
+                <a href="{% url 'purchases:order_list' %}" class="small fw-semibold">Tout voir <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for o in recent_orders %}
+                <a href="{% url 'purchases:order_detail' o.pk %}" class="list-group-item list-group-item-action px-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold small">{{ o.order_number }}</span>
+                        <span class="badge-status badge-{{ o.status }}">{{ o.get_status_display }}</span>
+                    </div>
+                    <div class="text-muted" style="font-size:12px">{{ o.supplier.name }}</div>
+                </a>
+                {% empty %}
+                <li class="list-group-item text-center text-muted py-5">Aucune commande</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="chartData">{{ chart_json|safe }}</script>
+<script type="application/json" id="statusData">{{ status_json|safe }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    // Date du jour
+    const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    document.getElementById('todayLabel').textContent = today.charAt(0).toUpperCase() + today.slice(1);
+
+    // Barres de progression des alertes
+    setTimeout(() => document.querySelectorAll('[data-progress]').forEach(b => {
+        b.style.width = Math.max(4, Math.min(100, parseInt(b.dataset.progress, 10) || 0)) + '%';
+    }), 300);
+
+    if (typeof Chart === 'undefined') return;
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    Chart.defaults.color = '#64748B';
+
+    const chartData = JSON.parse(document.getElementById('chartData').textContent);
+    const statusData = JSON.parse(document.getElementById('statusData').textContent);
+
+    // Courbe entrées / sorties avec dégradé
+    const ctx = document.getElementById('movementsChart').getContext('2d');
+    const grad = (c1, c2) => { const g = ctx.createLinearGradient(0, 0, 0, 290); g.addColorStop(0, c1); g.addColorStop(1, c2); return g; };
+    const movChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartData.labels,
+            datasets: [
+                { label: 'Entrées', data: chartData.entries, borderColor: '#6366F1', backgroundColor: grad('rgba(99,102,241,.35)', 'rgba(99,102,241,0)'),
+                  fill: true, cubicInterpolationMode: 'monotone', borderWidth: 3, pointRadius: 4, pointHoverRadius: 7, pointBackgroundColor: '#fff', pointBorderWidth: 2 },
+                { label: 'Sorties', data: chartData.exits, borderColor: '#06B6D4', backgroundColor: grad('rgba(6,182,212,.28)', 'rgba(6,182,212,0)'),
+                  fill: true, cubicInterpolationMode: 'monotone', borderWidth: 3, pointRadius: 4, pointHoverRadius: 7, pointBackgroundColor: '#fff', pointBorderWidth: 2 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            animation: { duration: 1200, easing: 'easeOutQuart' },
+            plugins: {
+                legend: { position: 'top', align: 'end', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8 } },
+                tooltip: { backgroundColor: '#0F172A', padding: 12, cornerRadius: 10, titleFont: { weight: '600' } }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#EEF2F7' }, border: { display: false } }
+            }
+        }
+    });
+
+    // Anneau de santé du stock
+    const statusChart = new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Normal', 'Faible', 'Rupture'],
+            datasets: [{ data: statusData, backgroundColor: ['#10B981', '#EAB308', '#F43F5E'], borderWidth: 0, hoverOffset: 8, borderRadius: 6, spacing: 3 }]
+        },
+        options: { cutout: '74%', plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0F172A', cornerRadius: 10 } },
+                   animation: { animateRotate: true, duration: 1300 } }
+    });
+
+    function renderStatus(st) {
+        const total = st[0] + st[1] + st[2];
+        smCountUp(document.getElementById('stNormal'), st[0]);
+        smCountUp(document.getElementById('stFaible'), st[1]);
+        smCountUp(document.getElementById('stRupture'), st[2]);
+        document.getElementById('healthPct').textContent = total ? Math.round(st[0] / total * 100) + ' %' : '—';
+    }
+    renderStatus(statusData);
+
+    // Actualisation automatique
+    async function refresh() {
+        if (document.hidden) return;
+        try {
+            const r = await fetch("{% url 'companies:dashboard_stats' %}", { headers: { 'Accept': 'application/json' } });
+            if (!r.ok) return;
+            const d = await r.json();
+            Object.entries(d.kpis).forEach(([k, v]) => {
+                document.querySelectorAll(`[data-kpi="${k}"]`).forEach(el => {
+                    if (Number(el.dataset.current) !== v) {
+                        smCountUp(el, v);
+                        el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+                    }
+                });
+            });
+            document.querySelectorAll('[data-alert-count]').forEach(el => { el.textContent = d.kpis.total_alerts; });
+            movChart.data.labels = d.chart.labels;
+            movChart.data.datasets[0].data = d.chart.entries;
+            movChart.data.datasets[1].data = d.chart.exits;
+            movChart.update();
+            statusChart.data.datasets[0].data = d.status;
+            statusChart.update();
+            renderStatus(d.status);
+            document.getElementById('lastUpdate').textContent = d.updated_at;
+        } catch (e) { /* réseau indisponible : on réessaiera */ }
+    }
+    setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+})();
+</script>
+{% endblock %}

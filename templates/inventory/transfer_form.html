@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Nouveau transfert{% endblock %}
+{% block page_title %}Nouveau transfert{% endblock %}
+
+{% block content %}
+<form method="post">
+    {% csrf_token %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold"><i class="bi bi-shuffle me-2"></i>Informations du transfert</div>
+        <div class="card-body">
+            {% include 'partials/form_fields.html' %}
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="bi bi-list-ul me-2"></i>Produits à transférer</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addLine"><i class="bi bi-plus-lg me-1"></i>Ajouter une ligne</button>
+        </div>
+        <div class="card-body" id="lines">
+            <div class="row g-2 mb-2 transfer-line">
+                <div class="col-md-8">
+                    <select name="product" class="form-select" required>
+                        <option value="">— Produit —</option>
+                        {% for p in products %}<option value="{{ p.pk }}">{{ p }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3"><input type="number" name="quantity" min="1" value="1" class="form-control" placeholder="Quantité" required></div>
+                <div class="col-md-1"><button type="button" class="btn btn-outline-danger w-100 remove-line"><i class="bi bi-trash"></i></button></div>
+            </div>
+        </div>
+        <div class="card-footer bg-white d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Créer le transfert</button>
+            <a href="{% url 'inventory:transfer_list' %}" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const linesBox = document.getElementById('lines');
+const template = linesBox.querySelector('.transfer-line').cloneNode(true);
+document.getElementById('addLine').addEventListener('click', function () {
+    const line = template.cloneNode(true);
+    line.querySelector('select').value = '';
+    line.querySelector('input').value = 1;
+    linesBox.appendChild(line);
+});
+linesBox.addEventListener('click', function (e) {
+    const btn = e.target.closest('.remove-line');
+    if (btn && linesBox.querySelectorAll('.transfer-line').length > 1) {
+        btn.closest('.transfer-line').remove();
+    }
+});
+</script>
+{% endblock %}

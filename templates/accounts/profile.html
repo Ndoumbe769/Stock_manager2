@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Mon profil{% endblock %}
+{% block page_title %}Mon profil{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm text-center">
+            <div class="card-body py-4">
+                {% if user.avatar %}
+                <img src="{{ user.avatar.url }}" class="rounded-circle mb-3" width="100" height="100" style="object-fit:cover" alt="Avatar">
+                {% else %}
+                <i class="bi bi-person-circle text-muted" style="font-size:100px;line-height:1"></i>
+                {% endif %}
+                <h5 class="mt-2 mb-0">{{ user.get_full_name|default:user.username }}</h5>
+                <div class="text-muted small">@{{ user.username }}</div>
+                <span class="badge bg-primary mt-2">{{ user.get_role_display }}</span>
+                <hr>
+                <div class="small text-muted"><i class="bi bi-building me-1"></i>{{ user.company|default:"Aucune entreprise" }}</div>
+                <div class="small text-muted"><i class="bi bi-calendar me-1"></i>Membre depuis {{ user.date_joined|date:"d/m/Y" }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-pencil-square me-2"></i>Modifier mes informations</div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% include 'partials/form_fields.html' %}
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

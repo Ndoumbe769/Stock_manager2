@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}{{ company.name }}{% endblock %}
+{% block page_title %}Entreprise : {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-building me-2"></i>{{ company.name }}</span>
+                <a href="{% url 'companies:company_edit' company.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Modifier</a>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Adresse</dt><dd class="col-sm-9">{{ company.address|default:"—"|linebreaksbr }}</dd>
+                    <dt class="col-sm-3">Téléphone</dt><dd class="col-sm-9">{{ company.phone|default:"—" }}</dd>
+                    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ company.email|default:"—" }}</dd>
+                    <dt class="col-sm-3">Site web</dt><dd class="col-sm-9">{% if company.website %}<a href="{{ company.website }}" target="_blank">{{ company.website }}</a>{% else %}—{% endif %}</dd>
+                    <dt class="col-sm-3">Créée le</dt><dd class="col-sm-9">{{ company.created_at|date:"d/m/Y" }}</dd>
+                    <dt class="col-sm-3">Statut</dt>
+                    <dd class="col-sm-9">
+                        {% if company.is_active %}<span class="badge bg-success">Active</span>
+                        {% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-people me-2"></i>Utilisateurs ({{ company.users.count }})</div>
+            <ul class="list-group list-group-flush">
+                {% for u in company.users.all %}
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>{{ u.get_full_name|default:u.username }}</span>
+                    <span class="badge bg-secondary">{{ u.get_role_display }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted text-center">Aucun utilisateur</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

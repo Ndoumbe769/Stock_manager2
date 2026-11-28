@@ -1,0 +1,4 @@
+{% extends 'partials/confirm_delete.html' %}
+{% block question %}Désactiver ce produit ?{% endblock %}
+{% block confirm_label %}Désactiver{% endblock %}
+{% block cancel_url %}{% url 'products:product_list' %}{% endblock %}

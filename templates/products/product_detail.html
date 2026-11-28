@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block page_title %}Produit : {{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-box me-2"></i>Informations</span>
+                <a href="{% url 'products:product_edit' product.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Modifier</a>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-5">Référence</dt><dd class="col-7">{{ product.reference }}</dd>
+                    <dt class="col-5">Nom</dt><dd class="col-7">{{ product.name }}</dd>
+                    <dt class="col-5">Catégorie</dt><dd class="col-7">{{ product.category|default:"—" }}</dd>
+                    <dt class="col-5">Unité</dt><dd class="col-7">{{ product.get_unit_display }}</dd>
+                    <dt class="col-5">Prix d'achat</dt><dd class="col-7">{{ product.purchase_price|fcfa }}</dd>
+                    <dt class="col-5">Prix de vente</dt><dd class="col-7">{{ product.sale_price|fcfa }}</dd>
+                    <dt class="col-5">Seuil minimum</dt><dd class="col-7">{{ product.min_stock }}</dd>
+                    <dt class="col-5">Créé le</dt><dd class="col-7">{{ product.created_at|date:"d/m/Y" }}</dd>
+                </dl>
+                {% if product.description %}
+                <hr><div class="small text-muted">{{ product.description|linebreaksbr }}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-house-door me-2"></i>Stock par magasin</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Magasin</th><th class="text-end">Quantité</th><th>Statut</th></tr></thead>
+                    <tbody>
+                        {% for s in stocks %}
+                        <tr>
+                            <td><a href="{% url 'warehouses:warehouse_detail' s.warehouse.pk %}">{{ s.warehouse.name }}</a></td>
+                            <td class="text-end fw-semibold">{{ s.quantity }}</td>
+                            <td><span class="badge-status badge-{{ s.status }}">{{ s.status_display }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-center text-muted py-4">Ce produit n'est en stock dans aucun magasin</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-arrow-left-right me-2"></i>Derniers mouvements</div>
+            <ul class="list-group list-group-flush">
+                {% for m in product.movements.all|slice:":10" %}
+                <li class="list-group-item d-flex justify-content-between small">
+                    <span>{{ m.date|date:"d/m/Y H:i" }} — {{ m.warehouse.name }}</span>
+                    <span>{{ m.get_movement_type_display }} : <strong>{{ m.quantity }}</strong></span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-center text-muted">Aucun mouvement</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

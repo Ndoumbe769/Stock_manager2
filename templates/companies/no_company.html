@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Aucune entreprise{% endblock %}
+{% block page_title %}Bienvenue{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+    <i class="bi bi-building fs-1 text-muted d-block mb-3"></i>
+    <h4>Aucune entreprise associée à votre compte</h4>
+    <p class="text-muted">Contactez un administrateur pour être rattaché à une entreprise.</p>
+    {% if user.is_admin %}
+    <a href="{% url 'companies:company_create' %}" class="btn btn-primary mt-2">
+        <i class="bi bi-plus-lg me-1"></i>Créer une entreprise
+    </a>
+    {% endif %}
+</div>
+{% endblock %}

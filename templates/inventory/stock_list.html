@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}État des stocks{% endblock %}
+{% block page_title %}État des stocks{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2">
+            <div class="col-md-3"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Produit..."></div>
+            <div class="col-md-3">
+                <select name="warehouse" class="form-select">
+                    <option value="">Tous les magasins</option>
+                    {% for w in warehouses %}<option value="{{ w.pk }}" {% if warehouse_id == w.pk|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="category" class="form-select">
+                    <option value="">Toutes catégories</option>
+                    {% for c in categories %}<option value="{{ c.pk }}" {% if category_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">Tous statuts</option>
+                    <option value="normal" {% if status == 'normal' %}selected{% endif %}>Normal</option>
+                    <option value="faible" {% if status == 'faible' %}selected{% endif %}>Stock faible</option>
+                    <option value="rupture" {% if status == 'rupture' %}selected{% endif %}>Rupture</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button class="btn btn-primary flex-fill"><i class="bi bi-funnel"></i> Filtrer</button>
+                <a href="{% url 'reports:export_stock_excel' %}" class="btn btn-outline-success" title="Exporter Excel"><i class="bi bi-file-earmark-excel"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Référence</th><th>Produit</th><th>Catégorie</th><th>Magasin</th><th class="text-end">Quantité</th><th class="text-end">Seuil min</th><th>Statut</th></tr>
+            </thead>
+            <tbody>
+                {% for s in page_obj %}
+                <tr>
+                    <td class="small text-muted">{{ s.product.reference }}</td>
+                    <td><a href="{% url 'products:product_detail' s.product.pk %}">{{ s.product.name }}</a></td>
+                    <td class="small">{{ s.product.category|default:"—" }}</td>
+                    <td class="small">{{ s.warehouse.name }}</td>
+                    <td class="text-end fw-semibold">{{ s.quantity }}</td>
+                    <td class="text-end text-muted">{{ s.product.min_stock }}</td>
+                    <td><span class="badge-status badge-{{ s.status }}">{{ s.status_display }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Aucun stock. Les stocks sont créés automatiquement lors de la réception d'une commande.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include 'partials/pagination.html' %}
+{% endblock %}

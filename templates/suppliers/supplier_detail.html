@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}{{ supplier.name }}{% endblock %}
+{% block page_title %}Fournisseur : {{ supplier.name }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-truck me-2"></i>Coordonnées</span>
+                <a href="{% url 'suppliers:supplier_edit' supplier.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Modifier</a>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-4">Contact</dt><dd class="col-8">{{ supplier.contact_name|default:"—" }}</dd>
+                    <dt class="col-4">Téléphone</dt><dd class="col-8">{{ supplier.phone|default:"—" }}</dd>
+                    <dt class="col-4">Email</dt><dd class="col-8">{{ supplier.email|default:"—" }}</dd>
+                    <dt class="col-4">Adresse</dt><dd class="col-8">{{ supplier.address|default:"—"|linebreaksbr }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-cart3 me-2"></i>Dernières commandes</span>
+                <a href="{% url 'purchases:order_create' %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Commander</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>N°</th><th>Date</th><th>Magasin</th><th>Statut</th></tr></thead>
+                    <tbody>
+                        {% for o in orders %}
+                        <tr>
+                            <td><a href="{% url 'purchases:order_detail' o.pk %}">{{ o.order_number }}</a></td>
+                            <td class="small">{{ o.order_date|date:"d/m/Y" }}</td>
+                            <td class="small">{{ o.warehouse.name }}</td>
+                            <td><span class="badge-status badge-{{ o.status }}">{{ o.get_status_display }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">Aucune commande</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
